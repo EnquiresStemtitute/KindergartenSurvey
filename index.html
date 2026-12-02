@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>trial kit 使用回饋</title>
+<style>
+  :root {
+    --brand: #2563eb;
+    --brand-dark: #1d4ed8;
+    --brand-soft: #eff4ff;
+    --orange: #f97316;
+    --line: #e2e8f0;
+    --text: #1e293b;
+    --muted: #64748b;
+    --bg: #f1f5fb;
+    --ok: #16a34a;
+    --err: #dc2626;
+    --radius: 22px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(180deg, #eaf1ff 0%, #f7f9fc 40%, #f7f9fc 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC",
+                 "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 660px; margin: 0 auto; padding: 32px 18px 72px; }
+
+  /* ---------- 卡片 ---------- */
+  .card {
+    position: relative;
+    background: #fff;
+    border-radius: var(--radius);
+    padding: 36px 28px 32px;
+    box-shadow: 0 10px 40px rgba(37, 99, 235, .09), 0 2px 8px rgba(15, 23, 42, .04);
+    border: 1px solid rgba(37, 99, 235, .07);
+    overflow: hidden;
+  }
+  .card::before {
+    content: "";
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, var(--brand), #7c3aed 55%, var(--orange));
+  }
+
+  h1 { font-size: 23px; margin: 0 0 10px; line-height: 1.4; letter-spacing: -.01em; }
+  .lede { color: var(--muted); font-size: 15px; margin: 0 0 8px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--brand-soft); color: var(--brand);
+    font-size: 12.5px; font-weight: 600;
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
+  }
+
+  /* ---------- 題目 ---------- */
+  .q { padding: 24px 0; border-top: 1px solid #eef2f7; }
+  .q:first-of-type { border-top: none; padding-top: 4px; }
+  .q-title { font-weight: 600; font-size: 15.5px; margin: 0 0 6px; }
+  .q-title .q-note {
+    display: block;
+    font-weight: 400;
+    font-size: 15px;
+    color: var(--text);
+    margin-top: 2px;
+  }
+  .q-hint { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  .required::after { content: " *"; color: var(--err); font-weight: 700; }
+
+  /* ---------- 選項 ---------- */
+  .opt {
+    display: flex; align-items: center; gap: 11px;
+    padding: 12px 16px; margin-bottom: 9px;
+    border: 1.5px solid var(--line); border-radius: 13px;
+    cursor: pointer; font-size: 15px;
+    transition: border-color .18s, background .18s, transform .18s, box-shadow .18s;
+    user-select: none;
+  }
+  .opt:hover {
+    border-color: #a8c0f0;
+    background: #f8faff;
+    transform: translateY(-1px);
+  }
+  .opt input { flex: none; width: 18px; height: 18px; accent-color: var(--brand); margin: 0; }
+  .opt:has(input:checked) {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+  }
+
+  /* ---------- 量表（通用） ---------- */
+  .scale { display: flex; gap: 9px; flex-wrap: wrap; }
+  .scale .opt {
+    flex: 1 1 0; min-width: 46px;
+    flex-direction: column; gap: 3px;
+    padding: 12px 4px; text-align: center; margin-bottom: 0;
+    border-radius: 15px;
+  }
+  .scale .opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .scale .num {
+    display: flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; margin: 0 auto;
+    border-radius: 50%; font-weight: 700; font-size: 15px;
+    background: #f1f5f9; color: var(--muted);
+    transition: background .18s, color .18s, transform .18s;
+  }
+  .scale .cap { font-size: 10.5px; color: var(--muted); line-height: 1.2; }
+
+  /* Q2 心情量表 */
+  .scale--mood .opt:nth-child(1) { --c: #3b82f6; }
+  .scale--mood .opt:nth-child(2) { --c: #6366f1; }
+  .scale--mood .opt:nth-child(3) { --c: #a855f7; }
+  .scale--mood .opt:nth-child(4) { --c: #f59e0b; }
+  .scale--mood .opt:nth-child(5) { --c: #f97316; }
+
+  .scale--mood .opt:has(input:checked) {
+    background: var(--c); border-color: var(--c);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--c) 35%, transparent);
+  }
+  .scale--mood .opt:has(input:checked) .num {
+    background: rgba(255,255,255,.22); color: #fff; transform: scale(1.05);
+  }
+  .scale--mood .opt:has(input:checked) .cap { color: #fff; opacity: .92; }
+
+  /* ---------- NPS 0–10：固定 11 欄，全部同一行 ---------- */
+  .scale--nps {
+    display: grid;
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .scale--nps .opt {
+    flex: none;
+    min-width: 0;
+    width: 100%;
+    padding: 10px 0;
+    margin-bottom: 0;
+    border-radius: 13px;
+  }
+  .scale--nps .num {
+    width: 32px; height: 32px;
+    font-size: 14px;
+  }
+  .scale--nps .opt:has(input:checked) {
+    background: var(--brand); border-color: var(--brand);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, .3);
+  }
+  .scale--nps .opt:has(input:checked) .num {
+    background: rgba(255,255,255,.22); color: #fff;
+  }
+
+  /* ---------- 其他輸入框 ---------- */
+  .other-input { margin-top: 10px; animation: slideDown .2s ease; }
+  .other-input[hidden] { display: none !important; }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .other-input input {
+    width: 100%; padding: 12px 15px;
+    border: 1.5px solid var(--line); border-radius: 12px;
+    font: inherit; font-size: 15px; background: #fbfcfe;
+    transition: border-color .18s, background .18s;
+  }
+  .other-input input:focus {
+    outline: none; border-color: var(--brand); background: #fff;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .1);
+  }
+
+  /* ---------- 開放題 ---------- */
+  textarea {
+    width: 100%; min-height: 100px; padding: 13px 15px;
+    border: 1.5px solid var(--line); border-radius: 13px;
+    font: inherit; font-size: 15px; resize: vertical;
+    background: #fbfcfe; transition: border-color .18s, background .18s;
+  }
+  textarea:focus {
+    outline: none; border-color: var(--brand); background: #fff;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .1);
+  }
+
+  /* ---------- 按鈕 ---------- */
+  .btn {
+    width: 100%; padding: 15px; margin-top: 32px;
+    background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+    color: #fff; border: none; border-radius: 14px;
+    font-size: 16.5px; font-weight: 700; letter-spacing: .01em;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, .32);
+    transition: transform .18s, box-shadow .18s, opacity .18s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 9px 24px rgba(37, 99, 235, .42); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; transform: none; }
+
+  /* ---------- 錯誤提示 ---------- */
+  .banner {
+    display: none; margin-top: 20px; padding: 12px 15px;
+    background: #fef2f2; color: #991b1b;
+    border: 1px solid #fecaca; border-radius: 12px; font-size: 14px;
+  }
+  .banner.show { display: block; }
+  .q.invalid {
+    background: #fff6f6; border-radius: 14px;
+    padding-left: 14px; padding-right: 14px;
+    border-top-color: transparent;
+  }
+  .q.invalid .q-title { color: var(--err); }
+
+  /* ---------- 成功頁 ---------- */
+  #successPanel { display: none; text-align: center; }
+  #successPanel.show { display: block; }
+  .check {
+    width: 64px; height: 64px; margin: 10px auto 18px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 30px; font-weight: 700;
+    box-shadow: 0 8px 22px rgba(22, 163, 74, .35);
+    animation: pop .45s cubic-bezier(.34, 1.56, .64, 1);
+  }
+  @keyframes pop {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .coupon {
+    margin: 24px 0 8px; padding: 20px 18px;
+    border: 2px dashed var(--brand); border-radius: 16px;
+    background: linear-gradient(180deg, #f5f8ff, #eef4ff);
+  }
+  .coupon-label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .coupon-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 24px; font-weight: 700; letter-spacing: 1.5px; color: var(--brand);
+    word-break: break-all;
+  }
+  .coupon-terms { font-size: 13px; color: var(--muted); margin-top: 12px; }
+  .cta {
+    display: inline-block; margin-top: 24px; padding: 15px 32px;
+    background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+    color: #fff; text-decoration: none; border-radius: 14px;
+    font-weight: 700; box-shadow: 0 6px 18px rgba(37, 99, 235, .32);
+    transition: transform .18s, box-shadow .18s;
+  }
+  .cta:hover { transform: translateY(-2px); box-shadow: 0 9px 24px rgba(37, 99, 235, .42); }
+
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 28px; }
+
+  /* ---------- 手機優化 ---------- */
+  @media (max-width: 600px) {
+    .wrap { padding: 24px 12px 60px; }
+    .card { padding: 30px 18px 26px; }
+    .scale--nps { gap: 3px; }
+    .scale--nps .opt { padding: 8px 0; border-radius: 11px; }
+    .scale--nps .num { width: 24px; height: 24px; font-size: 11px; }
+  }
+  @media (max-width: 380px) {
+    .scale--nps { gap: 2px; }
+    .scale--nps .num { width: 21px; height: 21px; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ 問卷 ============ -->
+  <form id="surveyForm" class="card" novalidate>
+    <span class="badge">🧪 使用回饋</span>
+    <h1>想聽聽你和孩子使用 trial kit 的感想</h1>
+    <p class="lede">大約 3 分鐘。你的回饋會直接影響我們下一版課程的設計。完成後，我們會送上一張 1–24 課套組的感謝折扣碼。</p>
+
+    <!-- Q1 年齡 -->
+    <div class="q" data-q="q1">
+      <p class="q-title required">1. 使用 trial kit 的孩子大約幾歲？</p>
+      <label class="opt"><input type="radio" name="q1" value="3" required><span>3 歲</span></label>
+      <label class="opt"><input type="radio" name="q1" value="4"><span>4 歲</span></label>
+      <label class="opt"><input type="radio" name="q1" value="5"><span>5 歲</span></label>
+      <label class="opt"><input type="radio" name="q1" value="6"><span>6 歲</span></label>
+      <label class="opt"><input type="radio" name="q1" value="other"><span>其他</span></label>
+      <div class="other-input" id="q1OtherWrap" hidden>
+        <input type="text" name="q1_other" maxlength="30" placeholder="請輸入年齡，例如 7 歲" />
+      </div>
+    </div>
+
+    <!-- Q2 體驗（藍 → 橘） -->
+    <div class="q" data-q="q2">
+      <p class="q-title required">2. 整體來說，你們這次的體驗如何？</p>
+      <div class="scale scale--mood">
+        <label class="opt"><input type="radio" name="q2" value="1" required><span class="num">1</span><span class="cap">很差</span></label>
+        <label class="opt"><input type="radio" name="q2" value="2"><span class="num">2</span><span class="cap">較差</span></label>
+        <label class="opt"><input type="radio" name="q2" value="3"><span class="num">3</span><span class="cap">普通</span></label>
+        <label class="opt"><input type="radio" name="q2" value="4"><span class="num">4</span><span class="cap">不錯</span></label>
+        <label class="opt"><input type="radio" name="q2" value="5"><span class="num">5</span><span class="cap">很好</span></label>
+      </div>
+    </div>
+
+    <!-- Q3 最喜歡（多選） -->
+    <div class="q" data-q="q3">
+      <p class="q-title required">3. 孩子最喜歡 trial kit 裡的哪一個部分？</p>
+      <p class="q-hint">可多選。</p>
+      <label class="opt"><input type="checkbox" name="q3" value="story" required><span>故事</span></label>
+      <label class="opt"><input type="checkbox" name="q3" value="little_game"><span>小遊戲</span></label>
+      <label class="opt"><input type="checkbox" name="q3" value="experiment_1"><span>實驗一</span></label>
+      <label class="opt"><input type="checkbox" name="q3" value="experiment_2"><span>實驗二</span></label>
+      <label class="opt"><input type="checkbox" name="q3" value="show_and_tell"><span>Show &amp; Tell</span></label>
+    </div>
+
+    <!-- Q4 難度 -->
+    <div class="q" data-q="q4">
+      <p class="q-title required">4. 實驗難度對孩子來說如何？</p>
+      <label class="opt"><input type="radio" name="q4" value="too_easy" required><span>太簡單</span></label>
+      <label class="opt"><input type="radio" name="q4" value="just_right"><span>剛好</span></label>
+      <label class="opt"><input type="radio" name="q4" value="too_hard"><span>太難</span></label>
+      <label class="opt"><input type="radio" name="q4" value="not_done"><span>孩子還沒做完</span></label>
+    </div>
+
+    <!-- Q5 時間 -->
+    <div class="q" data-q="q5">
+      <p class="q-title required">5. 你們大約花了多少時間完成 trial kit？</p>
+      <label class="opt"><input type="radio" name="q5" value="lt15" required><span>少於 15 分鐘</span></label>
+      <label class="opt"><input type="radio" name="q5" value="15-30"><span>15–30 分鐘</span></label>
+      <label class="opt"><input type="radio" name="q5" value="30-60"><span>30–60 分鐘</span></label>
+      <label class="opt"><input type="radio" name="q5" value="gt60"><span>超過 1 小時</span></label>
+      <label class="opt"><input type="radio" name="q5" value="split"><span>分好幾次做，還沒完成</span></label>
+    </div>
+
+    <!-- Q6 協助程度 -->
+    <div class="q" data-q="q6">
+      <p class="q-title required">6. 實驗進行的過程中，孩子主要是：</p>
+      <label class="opt"><input type="radio" name="q6" value="alone" required><span>自己獨立完成</span></label>
+      <label class="opt"><input type="radio" name="q6" value="some_help"><span>需要大人少量協助</span></label>
+      <label class="opt"><input type="radio" name="q6" value="full_help"><span>需要大人全程協助</span></label>
+      <label class="opt"><input type="radio" name="q6" value="not_started"><span>還沒開始做</span></label>
+    </div>
+
+    <!-- Q7 未購買原因（選填） -->
+    <div class="q" data-q="q7">
+      <p class="q-title">7. 你目前沒有繼續購買 1–24 課套組，主要原因是什麼？
+        <span class="q-note">若你已經購買，這一題可以直接跳過。</span>
+      </p>
+      <p class="q-hint">可多選。</p>
+      <label class="opt"><input type="checkbox" name="q7" value="price"><span>價格考量</span></label>
+      <label class="opt"><input type="checkbox" name="q7" value="uncertain_interest"><span>不確定孩子會不會持續有興趣</span></label>
+      <label class="opt"><input type="checkbox" name="q7" value="dont_know_how"><span>不知道怎麼帶孩子做</span></label>
+      <label class="opt"><input type="checkbox" name="q7" value="storage"><span>器材收納或準備很麻煩</span></label>
+      <label class="opt"><input type="checkbox" name="q7" value="no_time"><span>沒有時間</span></label>
+      <label class="opt"><input type="checkbox" name="q7" value="no_effect"><span>覺得效果不如預期</span></label>
+      <label class="opt"><input type="checkbox" name="q7" value="still_thinking"><span>還在考慮，沒有特別原因</span></label>
+      <label class="opt"><input type="checkbox" name="q7" value="other"><span>其他</span></label>
+      <div class="other-input" id="q7OtherWrap" hidden>
+        <input type="text" name="q7_other" maxlength="100" placeholder="請說明其他原因" />
+      </div>
+    </div>
+
+    <!-- Q8 最在意（多選） -->
+    <div class="q" data-q="q8">
+      <p class="q-title required">8. 選擇 1–24 課套組時，你最在意什麼？</p>
+      <p class="q-hint">可多選。</p>
+      <label class="opt"><input type="checkbox" name="q8" value="variety" required><span>主題多樣性</span></label>
+      <label class="opt"><input type="checkbox" name="q8" value="completeness"><span>每課教材完整度</span></label>
+      <label class="opt"><input type="checkbox" name="q8" value="guide"><span>家長指引清楚</span></label>
+      <label class="opt"><input type="checkbox" name="q8" value="video"><span>有影片教學</span></label>
+      <label class="opt"><input type="checkbox" name="q8" value="safety"><span>安全性</span></label>
+      <label class="opt"><input type="checkbox" name="q8" value="price"><span>價格</span></label>
+      <label class="opt"><input type="checkbox" name="q8" value="storage"><span>收納方便</span></label>
+      <label class="opt"><input type="checkbox" name="q8" value="other"><span>其他</span></label>
+      <div class="other-input" id="q8OtherWrap" hidden>
+        <input type="text" name="q8_other" maxlength="100" placeholder="請說明其他在意的點" />
+      </div>
+    </div>
+
+    <!-- Q9 NPS -->
+    <div class="q" data-q="q9">
+      <p class="q-title required">9. 你有多大可能把這個 trial kit 推薦給朋友？</p>
+      <p class="q-hint">0 = 完全不會，10 = 一定會</p>
+      <div class="scale scale--nps">
+        <label class="opt"><input type="radio" name="q9" value="0" required><span class="num">0</span></label>
+        <label class="opt"><input type="radio" name="q9" value="1"><span class="num">1</span></label>
+        <label class="opt"><input type="radio" name="q9" value="2"><span class="num">2</span></label>
+        <label class="opt"><input type="radio" name="q9" value="3"><span class="num">3</span></label>
+        <label class="opt"><input type="radio" name="q9" value="4"><span class="num">4</span></label>
+        <label class="opt"><input type="radio" name="q9" value="5"><span class="num">5</span></label>
+        <label class="opt"><input type="radio" name="q9" value="6"><span class="num">6</span></label>
+        <label class="opt"><input type="radio" name="q9" value="7"><span class="num">7</span></label>
+        <label class="opt"><input type="radio" name="q9" value="8"><span class="num">8</span></label>
+        <label class="opt"><input type="radio" name="q9" value="9"><span class="num">9</span></label>
+        <label class="opt"><input type="radio" name="q9" value="10"><span class="num">10</span></label>
+      </div>
+    </div>
+
+    <!-- Q10 開放題 -->
+    <div class="q" data-q="q10">
+      <p class="q-title">10. 如果只能改進 trial kit 的一點，你會改什麼？</p>
+      <p class="q-hint">選填。一句話也可以，這題對我們最有幫助。</p>
+      <textarea name="q10" maxlength="1000"></textarea>
+    </div>
+
+    <!-- Q11 Email -->
+<div class="q" data-q="email">
+  <p class="q-title required">11. 你的 Email</p>
+  <p class="q-hint">我們會把折扣碼寄到這個信箱，方便你之後查看。</p>
+  <div class="other-input">
+    <input type="email" name="email" id="emailInput" maxlength="100"
+           placeholder="name@example.com" required />
+  </div>
+</div>
+
+    <div id="formError" class="banner">請完成所有必填題目（有 * 號的題目）。</div>
+    <button type="submit" class="btn" id="submitBtn">送出回饋</button>
+  </form>
+
+  <!-- ============ 送出後 ============ -->
+  <section id="successPanel" class="card">
+  <div class="check">✓</div>
+  <h1>謝謝你，回饋已收到</h1>
+
+  <div class="coupon">
+    <div class="coupon-label">感謝折扣碼</div>
+    <div class="coupon-code" id="couponCode">—</div>
+    <div class="coupon-terms" id="couponTerms">
+      全單半價，2026 年 12 月內使用有效，不可與其他優惠併用。
+    </div>
+  </div>
+
+  <a class="cta" id="ctaLink" href="https://www.stemtitute.com/purchaseform/" target="_blank" rel="noopener noreferrer">前往選購更多實驗盒和其他產品</a>
+</section>
+
+  <footer>你的回饋只會用於改進課程設計。</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* =========================================================
+     1) 設定區
+     ========================================================= */
+  const ENDPOINT = "https://script.google.com/macros/s/AKfycbxZewbwz2kkJy1C_kuXQvbBhcXlc3pRezCI46jq1e0QCCwty_Rfrk_VBUfZrAKuv9_v8g/exec";                 // 留空 = 展示模式
+  const DEMO_COUPON = "THANKYOU50";
+  const CTA_URL = "https://www.stemtitute.com/purchaseform/";
+  const COUPON_DAYS = 7;
+
+  /* =========================================================
+     2) 狀態
+     ========================================================= */
+  const form = document.getElementById("surveyForm");
+  const successPanel = document.getElementById("successPanel");
+  const errorBanner = document.getElementById("formError");
+  const submitBtn = document.getElementById("submitBtn");
+  const startedAt = Date.now();
+  let submitted = false;
+
+  const val = function (name) {
+    const el = form.querySelector('[name="' + name + '"]');
+    return el ? el.value : "";
+  };
+
+  /* =========================================================
+     3) 「其他」輸入框：通用切換
+     ========================================================= */
+  function setupOther(groupName, wrapId) {
+    const wrap = document.getElementById(wrapId);
+    if (!wrap) return;
+    const input = wrap.querySelector("input");
+    const controls = form.querySelectorAll('input[name="' + groupName + '"]');
+
+    function sync() {
+      let on = false;
+      controls.forEach(function (el) {
+        if (el.value === "other" && el.checked) on = true;
+      });
+
+      if (on) {
+        wrap.hidden = false;
+        wrap.style.display = "block";
+      } else {
+        wrap.hidden = true;
+        wrap.style.display = "none";
+        if (input) input.value = "";
+      }
+    }
+
+    controls.forEach(function (el) {
+      el.addEventListener("change", sync);
+    });
+    sync();
+  }
+
+  setupOther("q1", "q1OtherWrap");
+  setupOther("q7", "q7OtherWrap");
+  setupOther("q8", "q8OtherWrap");
+
+  /* Email 預填：若網址帶 ?email=xxx 就自動填入 */
+(function prefillEmail() {
+  const params = new URLSearchParams(location.search);
+  const pre = (params.get("email") || "").trim();
+  const input = document.getElementById("emailInput");
+  if (input && pre) input.value = pre;
+})();
+
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+  /* =========================================================
+     4) 驗證
+     ========================================================= */
+  const REQUIRED_RADIOS = ["q1", "q2", "q4", "q5", "q6", "q9"];
+  const REQUIRED_CHECKBOXES = ["q3", "q8"];
+
+  function validate() {
+    const missing = new Set();
+
+    REQUIRED_RADIOS.forEach(function (name) {
+      if (!form.querySelector('input[name="' + name + '"]:checked')) missing.add(name);
+    });
+    REQUIRED_CHECKBOXES.forEach(function (name) {
+      if (!form.querySelector('input[name="' + name + '"]:checked')) missing.add(name);
+    });
+
+    // Email 必填且格式正確
+const email = val("email").trim();
+if (!email || !isValidEmail(email)) missing.add("email");
+
+    // 條件必填：「其他」被選中時，文字必須填
+    const q1 = form.querySelector('input[name="q1"]:checked');
+    if (q1 && q1.value === "other" && !val("q1_other").trim()) missing.add("q1");
+
+    const q7Other = form.querySelector('input[name="q7"][value="other"]');
+    if (q7Other && q7Other.checked && !val("q7_other").trim()) missing.add("q7");
+
+    const q8Other = form.querySelector('input[name="q8"][value="other"]');
+    if (q8Other && q8Other.checked && !val("q8_other").trim()) missing.add("q8");
+
+    form.querySelectorAll(".q").forEach(function (q) { q.classList.remove("invalid"); });
+    missing.forEach(function (name) {
+      const q = form.querySelector('.q[data-q="' + name + '"]');
+      if (q) q.classList.add("invalid");
+    });
+
+    if (missing.size > 0) {
+      errorBanner.classList.add("show");
+      const first = form.querySelector('.q[data-q="' + Array.from(missing)[0] + '"]');
+      if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+      return false;
+    }
+    errorBanner.classList.remove("show");
+    return true;
+  }
+
+  form.addEventListener("change", function () {
+    if (errorBanner.classList.contains("show")) validate();
+  });
+
+  /* =========================================================
+     5) 收集答案
+     ========================================================= */
+  function collectAnswers() {
+    const data = {};
+
+    REQUIRED_RADIOS.forEach(function (name) {
+      const el = form.querySelector('input[name="' + name + '"]:checked');
+      data[name] = el ? el.value : null;
+    });
+
+    ["q3", "q7", "q8"].forEach(function (name) {
+      data[name] = Array.from(form.querySelectorAll('input[name="' + name + '"]:checked'))
+        .map(function (el) { return el.value; });
+    });
+
+    data.q1_other = val("q1_other").trim();
+    data.q7_other = val("q7_other").trim();
+    data.q8_other = val("q8_other").trim();
+    data.q10 = val("q10").trim().slice(0, 1000);
+    data.email = val("email").trim();
+
+    return data;
+  }
+
+  /* =========================================================
+     6) 品質指標（只標記、不阻擋）
+     ========================================================= */
+  function buildQualityFlags(answers, durationSec) {
+    const flags = {
+      durationSec: durationSec,
+      tooFast: durationSec < 25,
+      openTextLength: answers.q10.length,
+      straightLining: isStraightLining(answers),
+    };
+    flags.likelyLowQuality = flags.tooFast || flags.straightLining;
+    return flags;
+  }
+
+  function isStraightLining(answers) {
+    const firstValues = { q1: "3", q2: "1", q4: "too_easy", q5: "lt15", q6: "alone" };
+    const keys = Object.keys(firstValues);
+    let same = 0;
+    keys.forEach(function (k) { if (answers[k] === firstValues[k]) same++; });
+    return same >= keys.length - 1;
+  }
+
+  /* =========================================================
+     7) 送出
+     ========================================================= */
+  form.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    if (submitted) return;
+    if (!validate()) return;
+
+    submitted = true;
+    submitBtn.disabled = true;
+    submitBtn.textContent = "送出中…";
+
+    const answers = collectAnswers();
+    const durationSec = Math.round((Date.now() - startedAt) / 1000);
+    const payload = {
+      answers: answers,
+      quality: buildQualityFlags(answers, durationSec),
+      meta: {
+        submittedAt: new Date().toISOString(),
+        pageUrl: location.href,
+        referrer: document.referrer || null,
+        userAgent: navigator.userAgent,
+      },
+    };
+
+    try {
+      let couponCode = DEMO_COUPON;
+
+           if (ENDPOINT) {
+  const jsonStr = JSON.stringify(payload);
+  const b64 = btoa(unescape(encodeURIComponent(jsonStr)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+
+  const url = ENDPOINT + "?src=survey&data=" + encodeURIComponent(b64);
+  const res = await fetch(url, { method: "GET" });
+
+  const json = await res.json().catch(function () { return {}; });
+
+  if (json && json.ok === false) {
+    throw new Error(json.error || "server_error");
+  }
+
+  if (json && json.couponCode) couponCode = json.couponCode;
+}
+
+      showSuccess(couponCode);
+    } catch (err) {
+     submitted = false;
+  submitBtn.disabled = false;
+  submitBtn.textContent = "送出回饋";
+
+  let msg = "送出時發生問題，請稍後再試一次，或直接回覆我們的 email。";
+  if (String(err.message) === "coupon_exhausted") {
+    msg = "折扣碼暫時發完了，請聯絡我們，我們會盡快補發。";
+  } else if (String(err.message) === "busy") {
+    msg = "目前填寫人數較多，請稍等幾秒再按一次送出。";
+  }
+
+  errorBanner.textContent = msg;
+  errorBanner.classList.add("show");
+  console.error(err);
+    }
+  });
+
+  function showSuccess(couponCode) {
+    document.getElementById("couponCode").textContent = couponCode;
+    document.getElementById("ctaLink").href = CTA_URL;
+
+    form.style.display = "none";
+    successPanel.classList.add("show");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+})();
+</script>
+</body>
+</html>
